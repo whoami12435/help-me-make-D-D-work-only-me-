@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>D&D DM Helper</title>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,#1f2933,#111827);
+    color:#f9fafb;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.container{
+    width:90%;
+    max-width:900px;
+    background:#1f2933;
+    border-radius:16px;
+    padding:40px;
+    box-shadow:0 20px 40px rgba(0,0,0,.4);
+}
+
+.hidden{display:none}
+
+button{
+    background:#7c3aed;
+    color:white;
+    border:none;
+    border-radius:10px;
+    padding:10px 20px;
+    cursor:pointer;
+    margin:5px 0;
+}
+
+button.back{background:#374151}
+button.danger{background:#dc2626}
+
+.card-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:#111827;
+    padding:20px;
+    border-radius:14px;
+    border:1px solid #374151;
+    text-align:center;
+    cursor:pointer;
+}
+
+.section-box{
+    background:#111827;
+    border:1px solid #374151;
+    border-radius:14px;
+    padding:20px;
+}
+
+/* ===== BLOX ===== */
+.blox{
+    background:#1f2933;
+    border:1px solid #374151;
+    border-radius:12px;
+    padding:15px;
+    margin-top:15px;
+}
+
+.blox textarea{
+    width:100%;
+    height:80px;
+    background:#0f172a;
+    color:white;
+    border:1px solid #374151;
+    border-radius:8px;
+    padding:8px;
+}
+
+/* ===== NESTED BLOX ===== */
+.blox-title{
+    width:100%;
+    background:#0f172a;
+    color:white;
+    border:1px solid #374151;
+    border-radius:8px;
+    padding:8px;
+    font-weight:bold;
+}
+
+.sub-blox{
+    background:#111827;
+    border:1px solid #374151;
+    border-radius:10px;
+    padding:10px;
+    margin-top:10px;
+}
+
+.sub-blox textarea{
+    width:100%;
+    height:60px;
+    background:#020617;
+    color:white;
+    border:1px solid #374151;
+    border-radius:6px;
+    padding:6px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- HOME -->
+<div id="home">
+    <h1>🎲 D&D DM Helper</h1>
+    <p>เครื่องมือช่วย DM</p>
+    <button onclick="openOptimize()">Optimize Game</button>
+</div>
+
+<!-- OPTIMIZE -->
+<div id="optimize" class="hidden">
+    <h2>Optimize Game</h2>
+    <div class="card-grid">
+        <div class="card" onclick="openSection('Lore')">Lore</div>
+        <div class="card" onclick="openSection('Map')">Map</div>
+        <div class="card" onclick="openSection('Monster')">Monster</div>
+        <div class="card" onclick="openSection('Player Stat')">Player Stat</div>
+        <div class="card" onclick="openSection('Player Lore')">Player Lore</div>
+        <div class="card" onclick="openSection('Rule')">Rule</div>
+    </div>
+    <button class="back" onclick="goHome()">← กลับหน้าแรก</button>
+</div>
+
+<!-- SECTION -->
+<div id="section" class="hidden">
+    <h2 id="sectionTitle"></h2>
+
+    <!-- PLAYER STAT -->
+    <div id="playerStat" class="section-box hidden">
+        <p>จัดการ Player ผ่าน Excel Online</p>
+        <button onclick="openPlayerExcelOnline()">เปิด Player Stat</button>
+    </div>
+
+    <!-- NORMAL BLOX -->
+    <div id="bloxSection" class="section-box hidden">
+        <button onclick="addBlox()">➕ เพิ่ม Blox</button>
+        <div id="bloxContainer"></div>
+    </div>
+
+    <!-- NESTED BLOX -->
+    <div id="nestedSection" class="section-box hidden">
+        <button onclick="addMainBlox()">➕ เพิ่ม Blox หลัก</button>
+        <div id="nestedContainer"></div>
+    </div>
+
+    <button class="back" onclick="openOptimize()">← กลับ</button>
+</div>
+
+</div>
+
+<script>
+let currentSection="";
+const normalBloxSections=["Lore","Map","Rule"];
+
+/* ===== NAV ===== */
+function hideAll(){
+    home.style.display="none";
+    optimize.style.display="none";
+    section.style.display="none";
+}
+function goHome(){hideAll();home.style.display="block";}
+function openOptimize(){hideAll();optimize.style.display="block";}
+
+function openSection(name){
+    hideAll();
+    section.style.display="block";
+    sectionTitle.innerText=name;
+    currentSection=name;
+
+    playerStat.classList.add("hidden");
+    bloxSection.classList.add("hidden");
+    nestedSection.classList.add("hidden");
+    bloxContainer.innerHTML="";
+
+    if(name==="Player Stat"){
+        playerStat.classList.remove("hidden");
+    }
+    else if(name==="Monster" || name==="Player Lore"){
+        nestedSection.classList.remove("hidden");
+        renderNestedBlox();
+    }
+    else if(normalBloxSections.includes(name)){
+        bloxSection.classList.remove("hidden");
+        loadBlox();
+    }
+}
+
+/* ===== NORMAL BLOX ===== */
+function addBlox(text=""){
+    const d=document.createElement("div");
+    d.className="blox";
+    d.innerHTML=`
+        <textarea>${text}</textarea>
+        <button class="danger" onclick="this.parentElement.remove();saveBlox()">ลบ</button>
+    `;
+    d.querySelector("textarea").addEventListener("input",saveBlox);
+    bloxContainer.appendChild(d);
+    saveBlox();
+}
+function saveBlox(){
+    const data=[...bloxContainer.querySelectorAll("textarea")].map(t=>t.value);
+    localStorage.setItem("dnd_"+currentSection,JSON.stringify(data));
+}
+function loadBlox(){
+    const data=JSON.parse(localStorage.getItem("dnd_"+currentSection)||"[]");
+    data.forEach(t=>addBlox(t));
+}
+
+/* ===== NESTED BLOX (SAFE VERSION) ===== */
+function getNested(){
+    let raw;
+    try{
+        raw=JSON.parse(localStorage.getItem("dnd_"+currentSection)||"[]");
+    }catch{
+        raw=[];
+    }
+
+    if(Array.isArray(raw) && raw.length && typeof raw[0]==="string"){
+        raw=[];
+        localStorage.setItem("dnd_"+currentSection,JSON.stringify(raw));
+    }
+
+    if(!Array.isArray(raw)) raw=[];
+    return raw;
+}
+
+function saveNested(data){
+    if(!Array.isArray(data)) return;
+    localStorage.setItem("dnd_"+currentSection,JSON.stringify(data));
+}
+
+function addMainBlox(){
+    const name=prompt("ชื่อ Blox หลัก");
+    if(!name) return;
+    const data=getNested();
+    data.push({title:name,children:[]});
+    saveNested(data);
+    renderNestedBlox();
+}
+
+function addSubBlox(i){
+    const name=prompt("ชื่อ Sub-Blox");
+    if(!name) return;
+    const data=getNested();
+    data[i].children.push(name);
+    saveNested(data);
+    renderNestedBlox();
+}
+
+function renderNestedBlox(){
+    nestedContainer.innerHTML="";
+    const data=getNested();
+
+    data.forEach((b,i)=>{
+        if(!b || typeof b!=="object") return;
+
+        const box=document.createElement("div");
+        box.className="blox";
+        box.innerHTML=`
+            <input class="blox-title" value="${b.title||""}"
+                oninput="updateMain(${i},this.value)">
+            <button onclick="addSubBlox(${i})">➕ เพิ่ม Sub-Blox</button>
+            <button class="danger" onclick="removeMain(${i})">ลบ</button>
+        `;
+
+        if(Array.isArray(b.children)){
+            b.children.forEach((c,ci)=>{
+                const sub=document.createElement("div");
+                sub.className="sub-blox";
+                sub.innerHTML=`
+                    <textarea oninput="updateSub(${i},${ci},this.value)">${c||""}</textarea>
+                    <button class="danger" onclick="removeSub(${i},${ci})">ลบ</button>
+                `;
+                box.appendChild(sub);
+            });
+        }
+        nestedContainer.appendChild(box);
+    });
+}
+
+function updateMain(i,v){
+    const d=getNested();d[i].title=v;saveNested(d);
+}
+function updateSub(i,ci,v){
+    const d=getNested();d[i].children[ci]=v;saveNested(d);
+}
+function removeMain(i){
+    const d=getNested();d.splice(i,1);saveNested(d);renderNestedBlox();
+}
+function removeSub(i,ci){
+    const d=getNested();d[i].children.splice(ci,1);saveNested(d);renderNestedBlox();
+}
+
+/* ===== EXCEL ===== */
+function openPlayerExcelOnline(){
+    window.open(
+        "https://1drv.ms/x/c/8747ec0c9c7783ef/IQDtiWZnFbRAQYUUpGLhftSqAUWW2fTJB88m9yZ5tb81XXo?e=bbPsva",
+        "_blank"
+    );
+}
+</script>
+
+</body>
+</html>
